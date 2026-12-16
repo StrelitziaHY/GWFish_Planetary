@@ -1,0 +1,30 @@
+DIONE RESPONSE VALIDATION
+
+Computation
+- l=2 spheroidal modes; two-layer, spherically averaged, fully solid Pratt reference model; R=561400 m. All Vs are nonzero.
+- Coarse grid: 10000 levels, 238 modes. Fine grid: 100000 levels, ten overlapping bands, 240 unique modes.
+- The final fine set contains every radial order n=0 through 239. The coarse calculation missed n=106 and n=107; both are genuine fine-grid modes, not coarse identity replacements.
+- Coarse/fine counts per 100 mHz interval (fine/coarse): 46/46, 49/49, 47/45, 48/48, 48/48. The two-mode difference in the third interval is the recovered coarse root loss.
+- Final matching is one-to-one by radial order, with all matched frequencies consistent within 0.1 mHz. Coarse fallback count = 0.
+- Highest mode = 0.5033369 Hz, covering the requested 0.001-0.5 Hz output interval.
+- Output grid = 10001 points. Raw tidal columns are not static-subtracted; R is recorded in the response header.
+- Q<50 count = 0. Static sums: c_r=0.4996254908, c_h=0.2496166501.
+
+Response comparison
+- For every comparison band within 0.02-0.5 Hz, both radial and horizontal |dynamic tidal|/|direct Dyson| medians are within 0.97-1.03.
+- At 0.02-0.1 Hz: radial median 0.9809642, horizontal median 0.9831514.
+- At 0.1-0.3 Hz: radial median 0.9896139, horizontal median 0.9948878.
+- At 0.3-0.5 Hz: radial median 0.9960904, horizontal median 1.0083994.
+- Below 0.02 Hz the direct-Dyson comparison retains a low-order systematic offset. At 0.001-0.002 Hz the medians are 0.9649169 radial and 0.9656304 horizontal; at 0.002-0.005 Hz they are 0.9652166 and 0.9652546. At 0.005-0.02 Hz they are 0.9709806 and 0.9697716.
+- The fundamental-mode identity ratio is 1.0361773. The first five fine-mode radial identity ratios range from approximately 1.0298 to 1.0362.
+
+Interface and convergence checks
+- The coarse fundamental identity ratio was 1.0721188; radial refinement to 100000 levels reduced it to 1.0361773. The coarse low-order discrepancy was therefore dominated by inadequate resolution of the solid-solid interface, not a reason to replace the direct Dyson integral.
+- Custom nonuniform Simpson, scipy Simpson, and trapezoidal quadratures agree on the coarse-grid result, ruling out a quadrature implementation mistake as the cause of the coarse offset.
+- The final direct Dyson response uses only the 100000-level fine modes. No missing mode required identity-based coarse fallback.
+
+Status and use
+- The response files are complete for this workflow, but the strict guide criteria are NOT met in every band below 0.02 Hz. dione_quality_control.json therefore records strict_guide_identity_pass=false and strict_guide_response_pass=false.
+- No Dyson coupling was replaced by the solid identity. Dyson columns remain direct, independent integrals; this avoids a circular tidal/Dyson validation.
+- Treat 1-20 mHz amplitudes as having an additional approximately 3.5% systematic numerical uncertainty. The 0.02-0.5 Hz comparison passes the stated response-ratio criterion.
+- Structural and physical-model uncertainties are much larger: this is the spherical average of a literature-allowed Pratt no-global-ocean branch, not a unique inversion. Vp, Vs, Q, nonsphericity, lateral Pratt anomalies, and the intact-silicate core-modulus assumption remain important model uncertainties; their detailed provenance is not bundled with this package.

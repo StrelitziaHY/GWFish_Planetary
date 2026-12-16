@@ -1,0 +1,20 @@
+# Frequency-dependent terrain amplification for bodyarray detectors.
+#
+# Select a profile in a detector YAML with:
+#   terrain_factor_profile: log_ramp_10mHz_100mHz_1_to_10
+#
+# F is linear in log10(f) between adjacent frequency_hz nodes. Outside the
+# first/last node, F is held constant at the corresponding endpoint value.
+# Factors amplify the signal displacement; the strain-noise PSD is divided by
+# F(f)^2. A detector without terrain_factor_profile keeps its scalar
+# terrain_factor exactly as before.
+profiles:
+  constant_10:
+    interpolation: linear_in_log10_frequency
+    frequency_hz: [0.01]
+    factor: [10.0]
+  log_ramp_10mHz_100mHz_1_to_10:
+    # For 0.01 < f < 0.1 Hz: F = 1 + 9*log10(f/0.01 Hz).
+    interpolation: linear_in_log10_frequency
+    frequency_hz: [0.01, 0.1]
+    factor: [1.0, 10.0]

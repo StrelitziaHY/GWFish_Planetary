@@ -1,0 +1,224 @@
+{
+  "body": "Dione",
+  "radius_m": 561400.0,
+  "strict_guide_identity_pass": false,
+  "strict_guide_response_pass": false,
+  "validation_note": "See dione_validation.txt; strict flags remain false because the 1-20 mHz response has an approximately 3.5% numerical systematic offset. Dyson columns remain direct integrals, not identity-substituted.",
+  "coarse_mode_count": 238,
+  "fine_unique_mode_count": 240,
+  "merged_mode_count": 240,
+  "coarse_fallback_count": 0,
+  "coarse_fallback_fraction": 0.0,
+  "coarse_fallback_n": [],
+  "static_radial_sum_over_R": 0.49962549082417673,
+  "static_horizontal_sum_over_R": 0.2496166501259779,
+  "q_below_50_count": 0,
+  "fine_coarse_counts_per_100mhz": [
+    {
+      "band_mhz": [
+        0.0,
+        100.0
+      ],
+      "fine": 46,
+      "coarse": 46
+    },
+    {
+      "band_mhz": [
+        100.0,
+        200.0
+      ],
+      "fine": 49,
+      "coarse": 49
+    },
+    {
+      "band_mhz": [
+        200.0,
+        300.0
+      ],
+      "fine": 47,
+      "coarse": 45
+    },
+    {
+      "band_mhz": [
+        300.0,
+        400.0
+      ],
+      "fine": 48,
+      "coarse": 48
+    },
+    {
+      "band_mhz": [
+        400.0,
+        500.0
+      ],
+      "fine": 48,
+      "coarse": 48
+    }
+  ],
+  "identity_checks": {
+    "0.002-0.005": {
+      "radial_median": 1.0356297454424226,
+      "radial_p16_p84": [
+        1.0352574250666686,
+        1.0360020658181766
+      ],
+      "horizontal_median": 1.0356297454424226,
+      "horizontal_p16_p84": [
+        1.0352574250666684,
+        1.0360020658181768
+      ]
+    },
+    "0.005-0.02": {
+      "radial_median": 1.0289138541274312,
+      "radial_p16_p84": [
+        1.026689847452929,
+        1.0309010273855954
+      ],
+      "horizontal_median": 1.0289138541274312,
+      "horizontal_p16_p84": [
+        1.0266898474529291,
+        1.0309010273855952
+      ]
+    },
+    "0.02-0.1": {
+      "radial_median": 1.018517976375255,
+      "radial_p16_p84": [
+        1.0163926434795671,
+        1.0225380143472989
+      ],
+      "horizontal_median": 1.018517976375255,
+      "horizontal_p16_p84": [
+        1.0163926434795671,
+        1.0225380143472989
+      ]
+    },
+    "0.1-0.3": {
+      "radial_median": 1.0105002524366704,
+      "radial_p16_p84": [
+        1.00894953849113,
+        1.0133831126403674
+      ],
+      "horizontal_median": 1.0105002524366702,
+      "horizontal_p16_p84": [
+        1.00894953849113,
+        1.0133831126403674
+      ]
+    },
+    "0.3-0.5": {
+      "radial_median": 1.0064449243864404,
+      "radial_p16_p84": [
+        1.0052577285561581,
+        1.0076426341454887
+      ],
+      "horizontal_median": 1.0064449243864404,
+      "horizontal_p16_p84": [
+        1.0052577285561584,
+        1.0076426341454887
+      ]
+    }
+  },
+  "response_comparisons": [
+    {
+      "band_hz": [
+        0.001,
+        0.002
+      ],
+      "radial_ratio_median": 0.9649168665609346,
+      "radial_ratio_p16_p84": [
+        0.9648886275586626,
+        0.9649623709918489
+      ],
+      "horizontal_ratio_median": 0.9656303710685413,
+      "horizontal_ratio_p16_p84": [
+        0.9655110852830052,
+        0.9657083386660892
+      ]
+    },
+    {
+      "band_hz": [
+        0.002,
+        0.005
+      ],
+      "radial_ratio_median": 0.9652166116086156,
+      "radial_ratio_p16_p84": [
+        0.9650456565410377,
+        0.9663190680293612
+      ],
+      "horizontal_ratio_median": 0.9652545821928624,
+      "horizontal_ratio_p16_p84": [
+        0.9650825741294459,
+        0.965636365389897
+      ]
+    },
+    {
+      "band_hz": [
+        0.005,
+        0.02
+      ],
+      "radial_ratio_median": 0.9709805788487117,
+      "radial_ratio_p16_p84": [
+        0.9672633652095527,
+        0.9872752944946139
+      ],
+      "horizontal_ratio_median": 0.969771559152468,
+      "horizontal_ratio_p16_p84": [
+        0.967903378892706,
+        0.9711591398157311
+      ]
+    },
+    {
+      "band_hz": [
+        0.02,
+        0.1
+      ],
+      "radial_ratio_median": 0.9809641992304579,
+      "radial_ratio_p16_p84": [
+        0.975400533685695,
+        0.9875318131136473
+      ],
+      "horizontal_ratio_median": 0.9831514016819982,
+      "horizontal_ratio_p16_p84": [
+        0.9773438758317967,
+        0.9919087668909252
+      ]
+    },
+    {
+      "band_hz": [
+        0.1,
+        0.3
+      ],
+      "radial_ratio_median": 0.9896138935068999,
+      "radial_ratio_p16_p84": [
+        0.9817172372627434,
+        0.998692473193296
+      ],
+      "horizontal_ratio_median": 0.994887847632507,
+      "horizontal_ratio_p16_p84": [
+        0.9740741201763166,
+        1.0090679943675953
+      ]
+    },
+    {
+      "band_hz": [
+        0.3,
+        0.5
+      ],
+      "radial_ratio_median": 0.9960903960492637,
+      "radial_ratio_p16_p84": [
+        0.9817631653431552,
+        1.0087925592508706
+      ],
+      "horizontal_ratio_median": 1.0083994485755472,
+      "horizontal_ratio_p16_p84": [
+        0.9872746021669241,
+        1.0209854620930285
+      ]
+    }
+  ],
+  "maximum_mode_frequency_hz": 0.5033369,
+  "frequency_grid_hz": [
+    0.001,
+    0.5
+  ],
+  "frequency_points": 10001
+}
