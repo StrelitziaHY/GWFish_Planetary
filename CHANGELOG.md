@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Synchronized upstream GWFish through `f5c83a718e2b17fa754454c87e2af34355950e66`.
+- Adopted LAL's Fourier convention for built-in and LAL waveforms, corrected the
+  coalescence-time derivative sign, and switched merger-phase derivatives to
+  finite differences.
+- Added accurate ICRS LISA orbital geometry and barycentric delays, corrected
+  off-diagonal arm-response terms, and corrected the T-channel noise PSD.
+- Added accurate `lunararray` station frames and positions from the supplied
+  2005--2055 lunar-frame data; default Moon positions now use cubic one-hour
+  interpolation.
+- Added the zero-noise likelihood and Bilby adapter.
+- Updated ET and Cosmic Explorer PSDs and detector catalog naming; added the
+  required LISA orbital offset.
+- Existing workspace scientific archives were not recomputed or overwritten.
+
 ## 1.0.0
 
 - Renamed the package and import namespace to `GWFish_Planetary` while retaining

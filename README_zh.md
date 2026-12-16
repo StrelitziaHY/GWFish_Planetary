@@ -256,8 +256,11 @@ terrain_factor_profile: log_ramp_10mHz_100mHz_1_to_10
 
 `BodyEphemeris` 使用 JPL 星历调用
 `astropy.coordinates.get_body_barycentric`，再对 GPS 时间上的笛卡尔位置作线性插值。
-`MoonEphemeris` 保留与上游兼容的月球接口；`IoEphemeris` 是本项目新增的便捷封装，
-使用木星位置近似 Io。
+默认月球路径改用 `MoonEphemeris`，在一小时网格上作三次插值。原始 `lunararray`
+使用 `LunarStationEphemeris`：根据随包提供的 2005–2055 年坐标数据，台站局部
+垂直/北/东方向和位置包含月球真实指向与天平动。LISA 使用 `SolarOrbitEphemeris`，
+在 ICRS 中跟随地球真实轨道、落后地球 20 度，并包含到星座质心的光行时延迟。
+`IoEphemeris` 是本项目新增的便捷封装，使用木星位置近似 Io。
 
 台站方向采用固定自转极点和
 
@@ -277,8 +280,9 @@ J2000/ICRF 几何状态，不使用像差修正，并根据真实卫星运动选
 
 ## Fisher 矩阵与 horizon
 
-本包保留上游基于 SVD 的 `invertSVD` 和局部高斯 Fisher 近似。除距离、相位和并合
-时间的解析导数外，其余采用有限差分。默认 `redefine_tf_vectors=False`，保留探测器网格；
+本包保留上游基于 SVD 的 `invertSVD` 和局部高斯 Fisher 近似。除距离和并合
+时间的解析导数外，其余采用有限差分。波形与时间导数采用 LAL 的傅里叶约定，
+并合相位导数通过有限差分计算。默认 `redefine_tf_vectors=False`，保留探测器网格；
 设为 `True` 目前会明确抛出 `NotImplementedError`，该参数仅为兼容上游接口而保留。
 
 horizon 接口接受 `Detector` 或 `Network`：
@@ -314,7 +318,9 @@ distance_mpc, redshift = gw.horizon.horizon(
 
 ## 相对上游 GWFish 的全部主要改动
 
-本包源自上游提交 `5a19d3bf458b8e56aeee619484bff9d0204fcbee`。主要改动如下：
+本包源自上游提交 `5a19d3bf458b8e56aeee619484bff9d0204fcbee`，并已同步至
+上游提交 `f5c83a718e2b17fa754454c87e2af34355950e66`（2026-12-13）。
+相对该已同步上游状态，主要改动如下：
 
 | 范围 | 改动 |
 |---|---|
@@ -331,8 +337,13 @@ distance_mpc, redshift = gw.horizon.horizon(
 | 检测报告 | `analyzeDetections` 改为要求显式的逐事件探测器 SNR 数组，不再访问不存在的 `Network.SNR`，并返回增补后的 DataFrame。 |
 | 配置读取 | YAML 使用 `safe_load`；数值配置表达式仍保留上游表达式语法。 |
 | CBC 示例 | 更新为当前 `Network` 和 SNR 调用签名，修正 plotrange 访问、总体文件参数和输出目录处理。 |
-| 探测器目录 | 删除引用不存在的 `AdV_O2_psd.txt` 的 `VIR_O2`；没有虚构替代科学 PSD，其余目录 PSD 保持所给数据。 |
+| 探测器目录 | 同步 CE20/CE40 与 ET 的 PSD 更新、KAGRA/LGWA 命名、LISA 轨道偏角和过时目录项删除；为兼容工作区旧脚本，保留未被新目录引用的旧 PSD 文件。 |
 | 文档 | 探测器生成支持动态天体阵列 PSD；更新文档元数据、安装说明和 Read the Docs 生成步骤。 |
+
+2026 年 12 月的上游同步还加入了零噪声似然与 Bilby 适配器、符合 LAL 约定的
+波形和时间导数符号、并合相位有限差分、精密 LISA/LGWA 几何、LISA 臂响应和
+T 通道噪声修正、月球三次插值以及地面探测器 PSD 更新。这些属于上游修正，
+不是本项目另设的天体阵列约定。
 
 ## 科学限制与数据质量
 
@@ -351,7 +362,7 @@ distance_mpc, redshift = gw.horizon.horizon(
 - 默认 Io、Dione 位置忽略绕宿主行星的运动，限制见上文。
 - 假定响应相对相位固定；未加入额外相位标定或随机的地形响应模型。
 - 星历插值网格按首次查询范围缓存。若要求逐位复现已归档矩阵，应从新进程按文档
-  顺序运行完整流程；不同缓存历史下的孤立重算可能因线性插值而有轻微差异。
+  顺序运行完整流程；不同缓存历史下的孤立重算可能因插值而有轻微差异。
 
 ## 工作区复现
 
@@ -367,6 +378,10 @@ python calc_Dione_F/fisher_horizon.py
 天区结果。旧常数 \(F=10\) 的 Dione 结果保留在 `calc_Dione/results/`。
 `archive/Moon_Io_legacy_T/` 中采用旧 \(T\) 归一化的 Moon–Io 结果不能与当前
 \(2T\) 结果混用。
+
+**归档兼容性：**工作区现有结果文件产生于 2026-12-13 上游同步之前。傅里叶约定、
+LISA、LGWA 和月球插值修正可能改变重新生成的数值结果。本次同步有意不覆盖归档；
+在把新输出视为替代结果前，应明确重跑并比较受影响的工作流。
 
 ## 引用与许可
 

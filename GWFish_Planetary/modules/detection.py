@@ -1,4 +1,5 @@
 from scipy.interpolate import interp1d
+from scipy.integrate import trapezoid
 import matplotlib.pyplot as plt
 import numpy as np
 import yaml
@@ -67,16 +68,8 @@ class DetectorComponent:
 
             self.lat = eval(str(detector_def['lat']))
             self.lon = eval(str(detector_def['lon']))
-            self.ephem = ephem.MoonEphemeris()
-            
+            self.ephem = ephem.LunarStationEphemeris(self.lat, self.lon)
             self.azimuth = eval(str(detector_def['azimuth']))
-
-            self.e_long = np.array([-np.sin(self.lon), np.cos(self.lon), 0])
-            self.e_lat = np.array(
-                [-np.sin(self.lat) * np.cos(self.lon), -np.sin(self.lat) * np.sin(self.lon),
-                 np.cos(self.lat)])
-            self.e1 = np.array([np.cos(self.lat) * np.cos(self.lon), np.cos(self.lat) * np.sin(self.lon), np.sin(self.lat)])
-            self.e2 = np.cos(self.azimuth) * self.e_long + np.sin(self.azimuth) * self.e_lat
 
             self.psd_data = np.loadtxt(self.psd_path / detector_def['psd_data'])
             self.psd_data[:, 1] = self.psd_data[:, 1]/eval(str(detector_def['number_stations']))
@@ -98,7 +91,10 @@ class DetectorComponent:
             ephemeris_step = eval(str(detector_def.get(
                 'ephemeris_time_step_seconds',
                 spec['ephemeris_time_step_seconds'])))
-            self.ephem = ephem.BodyEphemeris(ephemeris_target, ephemeris_step)
+            if ephemeris_target == 'moon' and 'ephemeris_time_step_seconds' not in detector_def:
+                self.ephem = ephem.MoonEphemeris()
+            else:
+                self.ephem = ephem.BodyEphemeris(ephemeris_target, ephemeris_step)
             if (spec.get('ephemeris_position_proxy', False)
                     and ephemeris_target == spec['ephemeris_target']):
                 warnings.warn(
@@ -116,7 +112,14 @@ class DetectorComponent:
             self.psd_data = np.column_stack([f_ref_grid, self.Sn(f_ref_grid)])
         elif detector_def['detector_class'] == 'satellitesolarorbit':
             self.L = eval(str(detector_def['arm_length']))
-            self.eps = self.L / cst.AU / (2 * np.sqrt(3))
+            if 'orbital_offset_angle' not in detector_def:
+                raise KeyError(
+                    f'{self.name}: satellitesolarorbit detectors need orbital_offset_angle, the angle '
+                    'of the constellation from the Earth along the ecliptic in radians '
+                    '(negative if trailing the Earth, e.g. -20 * np.pi / 180. for LISA)'
+                )
+            self.orbital_offset_angle = eval(str(detector_def['orbital_offset_angle']))
+            self.ephem = ephem.SolarOrbitEphemeris(self.L, self.orbital_offset_angle)
 
             
             # psd_data contains proof-mass (PM) and optical-metrology-subsystem (OMS) noise as Doppler noise (y)
@@ -136,8 +139,8 @@ class DetectorComponent:
                                       + 8 * np.sin(np.pi * ff * self.L / cst.c) ** 2 * (
                                               2 + np.cos(2 * np.pi * ff * self.L / cst.c)) * S_oms
             else:
-                # instrument noise of T channel
-                self.psd_data[:, 1] = (2 + 4 * np.cos(2 * np.pi * ff * self.L / cst.c)**2) * (
+                # instrument noise of T channel: 2 (1 + 2 cos x)^2 (4 sin^2(x/2) S_pm + S_oms), x = 2 pi f L / c
+                self.psd_data[:, 1] = 2 * (1 + 2 * np.cos(2 * np.pi * ff * self.L / cst.c)) ** 2 * (
                         4 * np.sin(np.pi * ff * self.L / cst.c) ** 2 * S_pm + S_oms)
 
         if detector_def['detector_class'] != 'bodyarray':
@@ -231,9 +234,9 @@ class Network:
     Example initialization:
     
     ```
-    >>> network = Network(['ET', 'CE1'])
+    >>> network = Network(['ET', 'CE20'])
     >>> print(network.name)
-    ET_CE1
+    ET_CE20
     
     ```
     
@@ -279,27 +282,6 @@ def GreenwichMeanSiderealTime(gps):
     return np.mod(9.533088395981618 + (gps - 1126260000.) / 3600. * 24. / cst.sidereal_day, 24) * np.pi / 12.
 
 
-def LunarMeanSiderealTime(gps):
-    # calculate the Lunar mean sidereal time
-    return np.mod((gps - 1126260000.) / (3600. * cst.lunar_sidereal_period), 1) * 2. * np.pi
-
-
-def solarorbit(tt, R, eps, a0, b0):
-    w0 = np.sqrt(cst.G * cst.Msol / R ** 3)  # w0 has a 1% error when using this equation for Earth orbit
-
-    a = w0 * tt + a0
-    b = b0 + 2 * np.pi / 3. * np.arange(3)
-    pp = np.zeros((len(tt), 3, 3))
-    # the trajectories describe th cartwheel motion, but not the breathing motion proportional to eps^2
-    for k in np.arange(3):
-        pp[:, k, :] = R * np.hstack((np.cos(a), np.sin(a), np.zeros_like(a))) \
-                      + R * eps * np.hstack((0.5 * np.cos(2 * a - b[k]) - 1.5 * np.cos(b[k]),
-                                             0.5 * np.sin(2 * a - b[k]) - 1.5 * np.sin(b[k]),
-                                             -np.sqrt(3) * np.cos(a - b[k])))
-
-    return pp
-
-
 def yGW(i, j, polarizations, eij, theta, ra, psi, L, ff):
     ek = -np.array([np.sin(theta) * np.cos(ra), np.sin(theta) * np.sin(ra), np.cos(theta)])
     u = np.array([np.cos(theta) * np.cos(ra), np.cos(theta) * np.sin(ra), -np.sin(theta)])
@@ -328,8 +310,8 @@ def yGW(i, j, polarizations, eij, theta, ra, psi, L, ff):
 
     proj = eij[:, i, :] @ ek
 
-    h_ifo = 0.5 * (eij[:, i, 0] ** 2 * hxx + eij[:, i, 1] ** 2 * hyy + eij[:, i, 2] ** 2 * hzz) \
-            + eij[:, i, 0] * eij[:, i, 1] * hxy + eij[:, i, 0] * eij[:, i, 2] * hxz + eij[:, i, 1] * eij[:, i, 2] * hyz
+    h_ifo = eij[:, i, 0] ** 2 * hxx + eij[:, i, 1] ** 2 * hyy + eij[:, i, 2] ** 2 * hzz \
+            + 2 * (eij[:, i, 0] * eij[:, i, 1] * hxy + eij[:, i, 0] * eij[:, i, 2] * hxz + eij[:, i, 1] * eij[:, i, 2] * hyz)
 
     y = 0.5 / (1 + sgn * proj[:, np.newaxis]) * (
             np.exp(2j * np.pi * ff * L / cst.c * (muk / 3. + 1.)) - np.exp(2j * np.pi * ff * L / cst.c * muj / 3.)) * h_ifo[:,np.newaxis]
@@ -464,6 +446,7 @@ def in_band_window(
     return slice(i_initial, i_final), new_timevector
 
 def projection_solarorbit(parameters, detector, polarizations, timevector, in_band_slice=slice(None)):
+    """TDI channels A, E, T of a triangular constellation in solar orbit."""
     ff = detector.frequencyvector[in_band_slice]
     components = detector.components
 
@@ -471,22 +454,23 @@ def projection_solarorbit(parameters, detector, polarizations, timevector, in_ba
         shape=(len(timevector), len(components)),
         dtype=complex
     )
-    
-    if timevector.ndim == 1:
-        timevector = timevector[:, np.newaxis]
 
-    # note that RA/DEC are not translated into solar-centered coordinates! TO BE FIXED
+    times = np.reshape(timevector, -1)[in_band_slice]
+
     ra = parameters['ra']
     dec = parameters['dec']
     psi = parameters['psi']
 
     theta = np.pi / 2. - dec
 
-    pp = solarorbit(timevector[in_band_slice], cst.AU, components[0].eps, 0., 0.)
+    constellation = components[0].ephem
+    pp = constellation.spacecraft_positions(times)
     eij = (pp[:, [1, 2, 0], :] - pp[:, [2, 0, 1], :]) / components[0].L
 
-    # start_time = time.time()
-    proj[in_band_slice, :] = AET(polarizations[in_band_slice, :], eij, theta, ra, psi, components[0].L, ff)    # print("Calculation of projection: %s seconds" % (time.time() - start_time))
+    phase_shift = constellation.phase_term(ra, dec, times, np.reshape(ff, -1))
+
+    proj[in_band_slice, :] = AET(polarizations[in_band_slice, :], eij, theta, ra, psi, components[0].L, ff) \
+        * np.exp(-1.j * phase_shift)[:, np.newaxis]
 
     return proj
 
@@ -625,89 +609,38 @@ def projection_earth(parameters, detector, polarizations, timevector, in_band_sl
 
 
 def projection_moon(parameters, detector, polarizations, timevector, in_band_slice=slice(None)):
-    """
-    See Nishizawa et al. (2009) arXiv:0903.0528 for definitions of the polarisation tensors.
-    [u, v, w] represent the Earth-frame
-    [m, n, omega] represent the wave-frame
-    Note1: there is a typo in the definition of the wave-frame in Nishizawa et al.
-    Note2: it is computationally more expensive to use numpy.einsum instead of working with several vector quantities
-    """
-
-    # timevector = parameters['geocent_time'] * np.ones_like(timevector)  # switch off Earth's rotation
-
+    """Project onto lunar seismometers using the stored ICRS station frame."""
     nt = len(polarizations[:, 0])
-
     components = detector.components
     proj = np.zeros((nt, len(components)), dtype=complex)
 
-    if timevector.ndim == 1:
-        timevector = timevector[:, np.newaxis]
+    times = np.reshape(timevector, -1)[in_band_slice]
+    frequencies = np.reshape(detector.frequencyvector, -1)[in_band_slice]
 
-    # note that RA/DEC are not translated into lunar-centered coordinates! TO BE FIXED
     ra = parameters['ra']
     dec = parameters['dec']
     psi = parameters['psi']
 
     theta = np.pi / 2. - dec
-    lmst = LunarMeanSiderealTime(timevector[in_band_slice])
-    phi = ra - lmst
+    u = np.array([np.cos(theta) * np.cos(ra), np.cos(theta) * np.sin(ra), -np.sin(theta)])
+    v = np.array([-np.sin(ra), np.cos(ra), 0.])
+    m = -u * np.sin(psi) - v * np.cos(psi)
+    n = -u * np.cos(psi) + v * np.sin(psi)
+    e_plus = np.outer(m, m) - np.outer(n, n)
+    e_cross = np.outer(m, n) + np.outer(n, m)
 
-    # saving timevector and lmst for plotting
-    # np.save('timevector.npy', timevector)
-    # np.save('lmst.npy', lmst)
+    h_plus = polarizations[in_band_slice, 0]
+    h_cross = polarizations[in_band_slice, 1]
 
-    #start_time = time.time()
-    # u = np.array([np.cos(theta) * np.cos(phi[:,0]), np.cos(theta) * np.sin(phi[:,0]), -np.sin(theta)*np.ones_like(phi[:,0])])
-    ux = np.cos(theta) * np.cos(phi[:, 0])
-    uy = np.cos(theta) * np.sin(phi[:, 0])
-    uz = -np.sin(theta)
-    # v = np.array([-np.sin(phi[:,0]), np.cos(phi[:,0]), np.zeros_like(phi[:,0])])
-    vx = -np.sin(phi[:, 0])
-    vy = np.cos(phi[:, 0])
-    vz = 0
-    # print("Creating vectors u,v: %s seconds" % (time.time() - start_time))
+    for k, component in enumerate(components):
+        vertical, north, east = component.ephem.frame(times)
+        horizontal = np.cos(component.azimuth) * east + np.sin(component.azimuth) * north
 
-    # start_time = time.time()
-    # m = -u * np.sin(psi) - v * np.cos(psi)
-    mx = -ux * np.sin(psi) - vx * np.cos(psi)
-    my = -uy * np.sin(psi) - vy * np.cos(psi)
-    mz = -uz * np.sin(psi) - vz * np.cos(psi)
-    # n = -u * np.cos(psi) + v * np.sin(psi)
-    nx = -ux * np.cos(psi) + vx * np.sin(psi)
-    ny = -uy * np.cos(psi) + vy * np.sin(psi)
-    nz = -uz * np.cos(psi) + vz * np.sin(psi)
-    # print("Creating vectors m, n: %s seconds" % (time.time() - start_time))
+        f_plus = np.einsum('ti,ij,tj->t', vertical, e_plus, horizontal)
+        f_cross = np.einsum('ti,ij,tj->t', vertical, e_cross, horizontal)
+        phase_shift = component.ephem.phase_term(ra, dec, times, frequencies)
 
-    # start_time = time.time()
-    # hpij = np.einsum('ij,kj->jik', m, m) - np.einsum('ij,kj->jik', n, n)
-    # hcij = np.einsum('ij,kj->jik', m, n) + np.einsum('ij,kj->jik', n, m)
-    # hij = np.einsum('i,ijk->ijk', polarizations[:, 0], hpij) + np.einsum('i,ijk->ijk', polarizations[:, 1], hcij)
-    hxx = polarizations[in_band_slice, 0] * (mx * mx - nx * nx) + polarizations[in_band_slice, 1] * (mx * nx + nx * mx)
-    hxy = polarizations[in_band_slice, 0] * (mx * my - nx * ny) + polarizations[in_band_slice, 1] * (mx * ny + nx * my)
-    hxz = polarizations[in_band_slice, 0] * (mx * mz - nx * nz) + polarizations[in_band_slice, 1] * (mx * nz + nx * mz)
-    hyy = polarizations[in_band_slice, 0] * (my * my - ny * ny) + polarizations[in_band_slice, 1] * (my * ny + ny * my)
-    hyz = polarizations[in_band_slice, 0] * (my * mz - ny * nz) + polarizations[in_band_slice, 1] * (my * nz + ny * mz)
-    hzz = polarizations[in_band_slice, 0] * (mz * mz - nz * nz) + polarizations[in_band_slice, 1] * (mz * nz + nz * mz)
-    #print("Calculation GW tensor: %s seconds" % (time.time() - start_time))
-
-    # start_time = time.time()
-    for k in np.arange(len(components)):
-        e1 = components[k].e1
-        e2 = components[k].e2
-        
-        phase_shift = components[k].ephem.phase_term(ra, dec, np.squeeze(timevector)[in_band_slice], np.squeeze(detector.frequencyvector)[in_band_slice])
-
-        # proj[:, k] = np.einsum('i,jik,k->j', e1, hij, e2)
-        proj[in_band_slice, k] = e1[0] * e2[0] * hxx \
-                     + e1[1] * e2[1] * hyy \
-                     + e1[2] * e2[2] * hzz \
-                     + (e1[0] * e2[1] + e2[0] * e1[1]) * hxy \
-                     + (e1[0] * e2[2] + e2[0] * e1[2]) * hxz \
-                     + (e1[1] * e2[2] + e2[1] * e1[2]) * hyz
-                     
-        proj[in_band_slice, k] *= np.exp(-1.j * phase_shift)
-
-    #print("Calculation of projection: %s seconds" % (time.time() - start_time))
+        proj[in_band_slice, k] = (h_plus * f_plus + h_cross * f_cross) * np.exp(-1.j * phase_shift)
 
     return proj
 
@@ -806,8 +739,6 @@ def lisaGWresponse(detector):
     nf = len(ff)
 
     polarizations = np.ones((nf, 2))
-    timevector = np.zeros((nf, 1))
-
     components = detector.components
 
     ra = 0
@@ -816,7 +747,7 @@ def lisaGWresponse(detector):
 
     theta = np.pi / 2. - dec
 
-    pp = solarorbit(timevector, cst.AU, components[0].eps, 0., 0.)
+    pp = np.repeat(components[0].ephem.spacecraft_positions(np.array([1.6e9])), nf, axis=0)
     eij = (pp[:, [1, 2, 0], :] - pp[:, [2, 0, 1], :]) / components[0].L
 
     doppler_to_strain = cst.c / (components[0].L * 2 * np.pi * ff)
@@ -841,9 +772,6 @@ def lisaGWresponse(detector):
         ra = 2 * np.pi * np.random.rand()
         costheta = 2 * np.random.rand() - 1
         psi = 2 * np.pi * np.random.rand()
-
-        pp = solarorbit(timevector, cst.AU, components[0].eps, 0., 0.)
-        eij = (pp[:, [1, 2, 0], :] - pp[:, [2, 0, 1], :]) / components[0].L
 
         doppler_to_strain = cst.c / (components[0].L * 2 * np.pi * ff)
         proj += (doppler_to_strain * AET(polarizations, eij, np.arccos(costheta), ra, psi, components[0].L,
@@ -883,7 +811,7 @@ def SNR(detector, signals, use_duty_cycle: bool = False, frequencyvector = None)
     SNRs = np.zeros(len(components))
     for k, component in enumerate(components):
         integrand = np.abs(signals[:, k]) ** 2 / component.Sn(frequencyvector)
-        SNRs[k] = np.sqrt(4 * np.trapz(integrand, frequencyvector, axis=0))
+        SNRs[k] = np.sqrt(4 * trapezoid(integrand, frequencyvector, axis=0))
 
         # set SNRs to zero if interferometer is not operating (according to its duty factor [0,1])
         if use_duty_cycle:

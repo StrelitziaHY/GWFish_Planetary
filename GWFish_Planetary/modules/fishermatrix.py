@@ -71,8 +71,8 @@ def fft_derivs_at_detectors(deriv_list, frequency_vector):
 class Derivative:
     """
     Standard GWFish waveform derivative class, based on finite differencing in frequency domain.
-    Calculates derivatives with respect to geocent_time, merger phase, and distance analytically.
-    Derivatives of other parameters are calculated numerically.
+    Calculates derivatives with respect to geocent_time and distance analytically.
+    Derivatives of other parameters, including merger phase, are calculated numerically.
 
     eps: 1e-5, this follows the simple "cube root of numerical precision" recommendation, which is 1e-16 for double
     """
@@ -131,9 +131,7 @@ class Derivative:
         if target_parameter == 'luminosity_distance':
             derivative = -1. / self.local_params[target_parameter] * self.projection_at_parameters
         elif target_parameter == 'geocent_time':
-            derivative = 2j * np.pi * self.detector.frequencyvector * self.projection_at_parameters
-        elif target_parameter == 'phase':
-            derivative = -1j * self.projection_at_parameters
+            derivative = -2j * np.pi * self.detector.frequencyvector * self.projection_at_parameters
         else:
             pv = self.local_params[target_parameter]
 
@@ -176,7 +174,7 @@ class Derivative:
                 signal2 = det.projection(self.pv_set2, self.detector, wave2, t_of_f2 + self.tc)
     
 
-                derivative = np.exp(2j * np.pi * self.detector.frequencyvector \
+                derivative = np.exp(-2j * np.pi * self.detector.frequencyvector \
                                     * self.tc) * (signal2 - signal1) / dp
                                     
         self.waveform_object.update_gw_params(self.local_params)

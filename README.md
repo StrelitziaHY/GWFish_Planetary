@@ -273,10 +273,15 @@ selected. Original `lunararray` detectors and LISA are unchanged.
 ## Orbits and rotation
 
 `BodyEphemeris` evaluates `astropy.coordinates.get_body_barycentric` with the
-JPL ephemeris and linearly interpolates Cartesian positions in GPS time.
-`MoonEphemeris` retains the upstream-compatible Moon interface. `IoEphemeris` is
-a project-specific convenience wrapper using Jupiter as an approximate Io
-position.
+JPL ephemeris and linearly interpolates Cartesian positions in GPS time. The
+default Moon path instead uses `MoonEphemeris`, with cubic interpolation on a
+one-hour grid. Original `lunararray` detectors use `LunarStationEphemeris`:
+their local vertical/north/east frame and station position include the Moon's
+actual orientation and librations from the supplied 2005--2055 frame data.
+LISA uses `SolarOrbitEphemeris`, which follows the Earth's actual orbit in ICRS,
+trails it by 20 degrees, and includes the barycentric light-travel delay.
+`IoEphemeris` is a project-specific convenience wrapper using Jupiter as an
+approximate Io position.
 
 For station orientation, the model uses a fixed rotation pole and
 
@@ -304,10 +309,12 @@ satellite motion.
 
 The package retains the upstream SVD-based `invertSVD` algorithm and local
 Gaussian Fisher approximation. Finite differences are used except for the
-analytic distance, phase, and coalescence-time derivatives. The default
-`redefine_tf_vectors=False` keeps the detector grids. Setting it to `True` is
-currently disabled and raises `NotImplementedError`; the option is retained only
-for upstream API compatibility.
+analytic distance and coalescence-time derivatives. Waveforms and time
+derivatives follow LAL's Fourier convention; the merger-phase derivative is
+evaluated by finite differences. The default `redefine_tf_vectors=False` keeps
+the detector grids. Setting it to `True` is currently disabled and raises
+`NotImplementedError`; the option is retained only for upstream API
+compatibility.
 
 The horizon interface supports either a `Detector` or a `Network`:
 
@@ -345,7 +352,9 @@ new default in `compute_network_errors`.
 ## Differences from upstream GWFish
 
 The package was derived from upstream commit
-`5a19d3bf458b8e56aeee619484bff9d0204fcbee`. The main intentional changes are:
+`5a19d3bf458b8e56aeee619484bff9d0204fcbee` and synchronized through upstream
+commit `f5c83a718e2b17fa754454c87e2af34355950e66` (2026-12-13).
+The main intentional changes relative to that synchronized upstream state are:
 
 | Area | Change |
 |---|---|
@@ -362,8 +371,14 @@ The package was derived from upstream commit
 | Detection reporting | `analyzeDetections` now requires explicit per-event detector SNR arrays rather than nonexistent `Network.SNR` attributes, and returns the augmented DataFrame. |
 | Configuration safety | YAML reading uses `safe_load`; numerical configuration expressions retain the upstream expression syntax. |
 | CBC example | Updated the current `Network` and SNR call signatures, plot-range access, population-file argument, and output directory handling. |
-| Detector catalog | Removed `VIR_O2`, which referenced a nonexistent `AdV_O2_psd.txt`; no substitute scientific PSD was invented. Other catalog PSDs remain as supplied. |
+| Detector catalog | Synchronized the CE20/CE40 and ET PSD updates, KAGRA/LGWA naming, LISA orbital offset, and removal of obsolete catalog entries. Legacy unreferenced PSD files are retained for workspace compatibility. |
 | Documentation | Detector generation supports dynamic body-array PSDs; documentation metadata, installation, and Read the Docs generation steps were updated. |
+
+The December 2026 upstream synchronization also added the zero-noise likelihood
+and Bilby adapter, LAL-consistent waveform/time-derivative signs, finite-difference
+merger-phase derivatives, accurate LISA and LGWA geometry, the LISA arm-response
+and T-channel-noise corrections, cubic Moon interpolation, and updated terrestrial
+PSDs. These are upstream changes, not new planetary-array conventions.
 
 ## Scientific limitations and data quality
 
@@ -388,7 +403,7 @@ The package was derived from upstream commit
 - Ephemeris interpolation grids are cached from the first query range. Complete
   workflows should be run in their documented order from a fresh process when
   exact reproduction of archived matrices is required; isolated evaluations with
-  a different cache history can differ slightly through linear interpolation.
+  a different cache history can differ slightly through interpolation.
 
 ## Workspace reproduction
 
@@ -406,6 +421,13 @@ sky-localization products in `calc_Dione_F/results/`. The earlier constant-
 \(F=10\) Dione products remain in `calc_Dione/results/`. Archived Moon–Io results
 using the old \(T\) normalization are not interchangeable with current \(2T\)
 results.
+
+**Archive compatibility:** existing workspace result files were produced before
+the 2026-12-13 upstream synchronization. The Fourier-convention, LISA, LGWA, and
+Moon-interpolation corrections can change regenerated numerical results. The
+archives have intentionally not been overwritten during synchronization; rerun
+and compare the affected workflows explicitly before treating new output as a
+replacement.
 
 ## Citation and license
 

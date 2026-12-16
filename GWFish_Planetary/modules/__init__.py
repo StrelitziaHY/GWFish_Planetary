@@ -8,6 +8,7 @@ from . import (
     fft,
     fishermatrix,
     horizon,
+    likelihood,
     minimax_tilting_sampler,
     priors,
     utilities,

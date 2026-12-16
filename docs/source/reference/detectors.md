@@ -22,7 +22,8 @@ The currently supported detector classes are the following:
 - `earthDelta` (e.g. Einstein Telescope);
 - `earthL` (e.g. LIGO, Virgo, Cosmic Explorer);
 - `satellitesolarorbit` (e.g. LISA);
-- `lunararray` (e.g. LGWA).
+- `lunararray` (e.g. LGWA);
+- `bodyarray` (configurable solid-body response arrays).
 
 ### Detector properties
 
@@ -56,6 +57,29 @@ __Earth-bound__ `earthDelta` and `earthL`-type detectors require:
 __Non-Earth-bound__ `lunararray` and `satellitesolarorbit`-type detectors require:
 
 - __`mission_lifetime`__ (`float`): expected mission duration, in seconds.
+
+`satellitesolarorbit`-type detectors also require:
+
+- __`orbital_offset_angle`__ (`float`): angle of the constellation centre from the Earth
+  along the ecliptic, in radians, positive in the direction of orbital motion
+  (`-20 * np.pi / 180.` for LISA, which trails the Earth by 20 degrees).
+
+The constellation follows the Earth's actual orbit and uses barycentric ICRS positions,
+including the light-travel delay to the constellation centre. The three spacecraft
+perform the first-order cartwheel motion around that centre.
+
+`lunararray`-type detectors use a stored local frame,
+`GWFish_Planetary/data/lunar_frame_lat<lat>_lon<lon>.npz`, covering 2005--2055.
+`LunarStationEphemeris` supplies the vertical, north and east directions in ICRS and
+the station position (Moon centre plus lunar radius along the vertical). After changing
+a lunar detector's site or the required time range, recompute the frame with:
+
+```python
+from GWFish_Planetary.modules.ephemeris import compute_lunar_frame
+compute_lunar_frame('LGWA')
+```
+
+This optional operation requires `lunarsky`; using the supplied frame does not.
 
 (#included-detectors)=
 ### Included detectors

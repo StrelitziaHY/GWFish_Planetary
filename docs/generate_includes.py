@@ -118,7 +118,11 @@ def shape_class_description(detector):
             f'Detector on {location} with a seismometer azimuth of '
             f'{format_number(arm_azimuth)} rad;\n')
     if detector_class == 'satellitesolarorbit':
-        return ITEM_PREFIX + 'Space-based detector;\n'
+        offset = float(eval(str(detector['orbital_offset_angle'])))
+        direction = 'behind' if offset < 0 else 'ahead of'
+        return ITEM_PREFIX + (
+            'Space-based detector in orbit around the Sun, '
+            f'{format_number(abs(np.rad2deg(offset)))} deg {direction} the Earth;\n')
     raise ValueError(f'Invalid detector class {detector_class!r}')
 
 

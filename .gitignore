@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.txt
+!GWFish_Planetary/body_data/*.txt
+docs/source/detectors_autogen.inc
+.ipynb_checkpoints/
+*.npy
