@@ -1,0 +1,70 @@
+[tool.poetry]
+name = "GWFish_Planetary"
+version = "1.0.0"
+description = "Planetary-body detector networks and Fisher-matrix parameter estimation, built on GWFish."
+authors = [
+    "Jan Harms <jan.harms@gssi.it>",
+    "Ulyana Dupletsa <ulyana.dupletsa@gssi.it>",
+    "Jacopo Tissino <jacopo.tissino@gssi.it>",
+    "Boris Goncharov <boris.goncharov@gssi.it>",
+    "Biswajit Banerjee <biswajit.banerjee@gssi.it>",
+]
+readme = "README.md"
+license = "CC-BY-4.0"
+packages = [
+    { include = "GWFish_Planetary" },
+]
+include = [
+    { path = "README_zh.md", format = ["sdist", "wheel"] },
+    { path = "GWFish_Planetary/detectors.yaml", format = ["sdist", "wheel"] },
+    { path = "GWFish_Planetary/IMRPhenomD_n1l2m2.dat", format = ["sdist", "wheel"] },
+    { path = "GWFish_Planetary/body_data/*", format = ["sdist", "wheel"] },
+    { path = "GWFish_Planetary/detector_psd/*", format = ["sdist", "wheel"] },
+    { path = "GWFish_Planetary/paper_yamls/*.yaml", format = ["sdist", "wheel"] },
+]
+
+[tool.poetry.urls]
+Upstream = "https://github.com/janosch314/GWFish"
+Documentation = "https://gwfish.readthedocs.io/"
+
+[tool.poetry.dependencies]
+python = ">=3.9"
+numpy = "^1.22.2"
+tables = "^3.7.0"
+pandas = ">=1.4.1"
+astropy = "^5.0.1"
+scipy = "^1.8.0"
+matplotlib = "^3.5.1"
+tqdm = "^4.64.0"
+sympy = "^1.10.1"
+pyyaml = ">=6.0"
+lalsuite = {version=">=7.8", optional=true}
+jplephem = "^2.21"
+
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+furo = "^2022.6.21"
+myst-parser = "^0.18.0"
+sphinx-copybutton = "^0.5.0"
+readthedocs-sphinx-search = "^0.1.2"
+sphinxcontrib-bibtex = "^2.4.2"
+sphinx-toolbox = "^3.1.2"
+sphinx-autodoc2 = "^0.5.0"
+
+[tool.poetry.extras]
+waveforms = ["lalsuite"]
+docs = [
+    "furo",
+    "myst-parser",
+    "sphinx-copybutton",
+    "readthedocs-sphinx-search",
+    "sphinxcontrib-bibtex",
+    "sphinx-toolbox",
+    "sphinx-autodoc2",
+]
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
