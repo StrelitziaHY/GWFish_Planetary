@@ -353,7 +353,7 @@ new default in `compute_network_errors`.
 
 The package was derived from upstream commit
 `5a19d3bf458b8e56aeee619484bff9d0204fcbee` and synchronized through upstream
-commit `f5c83a718e2b17fa754454c87e2af34355950e66` (2026-12-13).
+commit `8d91053da1c0c1cf1ca68bf9572b770e826a7211` (2026-12-16).
 The main intentional changes relative to that synchronized upstream state are:
 
 | Area | Change |
@@ -378,7 +378,9 @@ The December 2026 upstream synchronization also added the zero-noise likelihood
 and Bilby adapter, LAL-consistent waveform/time-derivative signs, finite-difference
 merger-phase derivatives, accurate LISA and LGWA geometry, the LISA arm-response
 and T-channel-noise corrections, cubic Moon interpolation, and updated terrestrial
-PSDs. These are upstream changes, not new planetary-array conventions.
+PSDs. The final synchronized revision makes the 15 km L-shaped ET geometry the
+default; it does not alter the planetary-array, LGWA, or LISA calculations.
+These are upstream changes, not new planetary-array conventions.
 
 ## Scientific limitations and data quality
 
@@ -422,12 +424,12 @@ sky-localization products in `calc_Dione_F/results/`. The earlier constant-
 using the old \(T\) normalization are not interchangeable with current \(2T\)
 results.
 
-**Archive compatibility:** existing workspace result files were produced before
-the 2026-12-13 upstream synchronization. The Fourier-convention, LISA, LGWA, and
-Moon-interpolation corrections can change regenerated numerical results. The
-archives have intentionally not been overwritten during synchronization; rerun
-and compare the affected workflows explicitly before treating new output as a
-replacement.
+**Archive compatibility:** `calc_Dione_F` and `calc_localization_time` were
+recomputed and validated after the 2026-12-13 upstream synchronization. Other
+older workspace archives may still predate these corrections. The
+Fourier-convention, LISA, LGWA, and Moon-interpolation corrections can change
+regenerated numerical results; compare older outputs explicitly before treating
+regenerated output as a replacement.
 
 ## Citation and license
 

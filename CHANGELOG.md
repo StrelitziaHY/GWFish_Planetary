@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Synchronized upstream GWFish through `f5c83a718e2b17fa754454c87e2af34355950e66`.
+- Synchronized upstream GWFish through `8d91053da1c0c1cf1ca68bf9572b770e826a7211`.
 - Adopted LAL's Fourier convention for built-in and LAL waveforms, corrected the
   coalescence-time derivative sign, and switched merger-phase derivatives to
   finite differences.
@@ -13,8 +13,11 @@
   interpolation.
 - Added the zero-noise likelihood and Bilby adapter.
 - Updated ET and Cosmic Explorer PSDs and detector catalog naming; added the
-  required LISA orbital offset.
-- Existing workspace scientific archives were not recomputed or overwritten.
+  required LISA orbital offset. Adopted the upstream 15 km L-shaped ET default.
+- Restored tracking of the original LGWA PSD and corrected KAGRA PSD filename
+  casing for case-sensitive platforms.
+- Recomputed and validated `calc_Dione_F` and `calc_localization_time`; other
+  older workspace archives may predate this synchronization.
 
 ## 1.0.0
 

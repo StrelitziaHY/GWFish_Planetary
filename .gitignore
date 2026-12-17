@@ -5,6 +5,7 @@ build/
 dist/
 *.txt
 !GWFish_Planetary/body_data/*.txt
+!GWFish_Planetary/detector_psd/*.txt
 docs/source/detectors_autogen.inc
 .ipynb_checkpoints/
 *.npy
